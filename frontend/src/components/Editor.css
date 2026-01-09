@@ -1,0 +1,96 @@
+.editor-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+}
+
+.editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-sm) var(--space-md);
+    background: var(--color-bg-tertiary);
+    border-bottom: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.editor-tabs {
+    display: flex;
+    gap: var(--space-xs);
+}
+
+.editor-tab {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-xs) var(--space-md);
+    font-size: 0.813rem;
+    color: var(--text-secondary);
+    background: transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.editor-tab:hover {
+    background: var(--glass-bg);
+}
+
+.editor-tab.active {
+    color: var(--text-primary);
+    background: var(--color-bg-elevated);
+}
+
+.tab-icon {
+    font-size: 1rem;
+}
+
+.editor-actions {
+    display: flex;
+    gap: var(--space-sm);
+}
+
+.monaco-wrapper {
+    flex: 1;
+    min-height: 0;
+    background: #1e1e1e;
+}
+
+/* Override Monaco's background to match our theme */
+.monaco-wrapper .monaco-editor,
+.monaco-wrapper .monaco-editor-background,
+.monaco-wrapper .monaco-editor .margin {
+    background: var(--color-bg-tertiary) !important;
+}
+
+.editor-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--space-xs) var(--space-md);
+    background: var(--color-bg-tertiary);
+    border-top: 1px solid var(--glass-border);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.footer-left,
+.footer-right {
+    display: flex;
+    gap: var(--space-md);
+}
+
+.footer-item {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.language-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-primary);
+}

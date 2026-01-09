@@ -1,0 +1,228 @@
+// =============================================================================
+// Serverless Compute Platform (SCP) - gRPC Service Definition
+// =============================================================================
+syntax = "proto3";
+
+package scp.v1;
+
+option go_package = "github.com/scp/backend/proto;proto";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// =============================================================================
+// Platform Service - Main API
+// =============================================================================
+service PlatformService {
+  // Function Management
+  rpc CreateFunction(CreateFunctionRequest) returns (CreateFunctionResponse);
+  rpc GetFunction(GetFunctionRequest) returns (Function);
+  rpc ListFunctions(ListFunctionsRequest) returns (ListFunctionsResponse);
+  rpc UpdateFunction(UpdateFunctionRequest) returns (Function);
+  rpc DeleteFunction(DeleteFunctionRequest) returns (google.protobuf.Empty);
+  
+  // Function Deployment
+  rpc DeployFunction(DeployFunctionRequest) returns (DeployFunctionResponse);
+  
+  // Function Invocation
+  rpc InvokeFunction(InvokeFunctionRequest) returns (InvokeFunctionResponse);
+  
+  // Logs & Monitoring
+  rpc StreamLogs(StreamLogsRequest) returns (stream LogEntry);
+  rpc GetInvocationHistory(GetInvocationHistoryRequest) returns (GetInvocationHistoryResponse);
+  
+  // Health Check
+  rpc HealthCheck(google.protobuf.Empty) returns (HealthCheckResponse);
+}
+
+// =============================================================================
+// Function Types
+// =============================================================================
+
+enum Runtime {
+  RUNTIME_UNSPECIFIED = 0;
+  RUNTIME_PYTHON39 = 1;
+  RUNTIME_PYTHON310 = 2;
+  RUNTIME_PYTHON311 = 3;
+  RUNTIME_NODE18 = 10;
+  RUNTIME_NODE20 = 11;
+  RUNTIME_GO122 = 20;
+}
+
+enum FunctionStatus {
+  FUNCTION_STATUS_UNSPECIFIED = 0;
+  FUNCTION_STATUS_CREATED = 1;
+  FUNCTION_STATUS_DEPLOYING = 2;
+  FUNCTION_STATUS_READY = 3;
+  FUNCTION_STATUS_ERROR = 4;
+}
+
+enum InvocationStatus {
+  INVOCATION_STATUS_UNSPECIFIED = 0;
+  INVOCATION_STATUS_PENDING = 1;
+  INVOCATION_STATUS_RUNNING = 2;
+  INVOCATION_STATUS_SUCCESS = 3;
+  INVOCATION_STATUS_ERROR = 4;
+  INVOCATION_STATUS_TIMEOUT = 5;
+}
+
+message Function {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  Runtime runtime = 4;
+  string handler = 5;  // e.g., "main.handler"
+  int32 memory_mb = 6;
+  int32 timeout_seconds = 7;
+  map<string, string> env_vars = 8;
+  FunctionStatus status = 9;
+  int32 version = 10;
+  string minio_path = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// =============================================================================
+// Function Management Messages
+// =============================================================================
+
+message CreateFunctionRequest {
+  string name = 1;
+  string description = 2;
+  Runtime runtime = 3;
+  string handler = 4;
+  int32 memory_mb = 5;
+  int32 timeout_seconds = 6;
+  map<string, string> env_vars = 7;
+}
+
+message CreateFunctionResponse {
+  Function function = 1;
+}
+
+message GetFunctionRequest {
+  oneof identifier {
+    string id = 1;
+    string name = 2;
+  }
+}
+
+message ListFunctionsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+  Runtime runtime_filter = 3;
+}
+
+message ListFunctionsResponse {
+  repeated Function functions = 1;
+  string next_page_token = 2;
+  int32 total_count = 3;
+}
+
+message UpdateFunctionRequest {
+  string id = 1;
+  optional string description = 2;
+  optional string handler = 3;
+  optional int32 memory_mb = 4;
+  optional int32 timeout_seconds = 5;
+  map<string, string> env_vars = 6;
+}
+
+message DeleteFunctionRequest {
+  string id = 1;
+}
+
+// =============================================================================
+// Deployment Messages
+// =============================================================================
+
+message DeployFunctionRequest {
+  string function_id = 1;
+  bytes code_zip = 2;  // Raw ZIP file containing source code
+}
+
+message DeployFunctionResponse {
+  Function function = 1;
+  string deployment_id = 2;
+  int32 new_version = 3;
+}
+
+// =============================================================================
+// Invocation Messages
+// =============================================================================
+
+message InvokeFunctionRequest {
+  string function_id = 1;
+  string input_payload = 2;  // JSON string
+  bool async = 3;  // If true, returns immediately with invocation ID
+}
+
+message InvokeFunctionResponse {
+  string invocation_id = 1;
+  string output_payload = 2;  // JSON string
+  InvocationStatus status = 3;
+  int64 duration_ms = 4;
+  bool cold_start = 5;
+  string error_message = 6;
+}
+
+// =============================================================================
+// Logging Messages
+// =============================================================================
+
+enum LogLevel {
+  LOG_LEVEL_UNSPECIFIED = 0;
+  LOG_LEVEL_DEBUG = 1;
+  LOG_LEVEL_INFO = 2;
+  LOG_LEVEL_WARN = 3;
+  LOG_LEVEL_ERROR = 4;
+}
+
+message StreamLogsRequest {
+  string function_id = 1;
+  bool follow = 2;  // If true, continues streaming new logs
+  google.protobuf.Timestamp since = 3;
+  int32 tail_lines = 4;  // Number of lines from the end (0 = all)
+}
+
+message LogEntry {
+  google.protobuf.Timestamp timestamp = 1;
+  LogLevel level = 2;
+  string message = 3;
+  string invocation_id = 4;
+  string function_id = 5;
+}
+
+message GetInvocationHistoryRequest {
+  string function_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message Invocation {
+  string id = 1;
+  string function_id = 2;
+  InvocationStatus status = 3;
+  string input_payload = 4;
+  string output_payload = 5;
+  string error_message = 6;
+  int64 duration_ms = 7;
+  bool cold_start = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message GetInvocationHistoryResponse {
+  repeated Invocation invocations = 1;
+  string next_page_token = 2;
+  int32 total_count = 3;
+}
+
+// =============================================================================
+// Health Check
+// =============================================================================
+
+message HealthCheckResponse {
+  bool healthy = 1;
+  string version = 2;
+  map<string, bool> services = 3;  // e.g., {"minio": true, "postgres": true}
+}
